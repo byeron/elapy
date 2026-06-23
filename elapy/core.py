@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 import networkx as nx
-from scipy.cluster.hierarchy import distance
+from scipy.spatial import distance
 
 # Notations
 # W: weight matrix
@@ -47,14 +47,14 @@ def fit_approx(X_in, max_iter=10**3, alpha=0.9):
   W      = np.zeros((n,n))
   X_mean = X.mean(axis=1)
   X_corr = X.dot(X.T) / k
-  np.fill_diagonal(X_corr.values, 0)
+  X_corr = X_corr * (1 - np.eye(len(X_corr)))  # np.fill_diagonal(X_corr.values, 0)
   for i in range(max_iter):
     Y  = np.tanh(W.dot(X).T + h) # k * n
     h += alpha * (X_mean - Y.mean(axis=0))
     Z  = X.dot(Y) / k
     Z.columns = Z.index
     Z  = (Z + Z.T) / 2
-    np.fill_diagonal(Z.values, 0)
+    Z = Z * (1 - np.eye(len(Z)))  # np.fill_diagonal(Z.values, 0)
     W += alpha * (X_corr - Z)
     if np.allclose(X_mean, Y.mean(axis=0)) and np.allclose(X_corr, Z):
       break
@@ -71,12 +71,12 @@ def fit_exact(X_in, max_iter=10**4, alpha=0.5):
   W      = np.zeros((n,n))
   X_mean = X.mean(axis=1)
   X_corr = X.dot(X.T) / k
-  np.fill_diagonal(X_corr.values, 0)
+  X_corr = X_corr * (1 - np.eye(len(X_corr)))  # np.fill_diagonal(X_corr.values, 0) と等価な処理
   for i in range(max_iter):
     p      = calc_prob(h, W, X_all)
     Y_mean = X2_all.dot(p)
     Y_corr = X2_all.dot(np.diag(p)).dot(X2_all.T)
-    np.fill_diagonal(Y_corr.values, 0)
+    Y_corr = Y_corr * (1 - np.eye(len(Y_corr)))  # np.fill_diagonal(Y_corr.values, 0) と等価な処理
     h += alpha * (X_mean - Y_mean)
     W += alpha * (X_corr - Y_corr)
     if np.allclose(X_mean, Y_mean) and np.allclose(X_corr, Y_corr):
@@ -140,7 +140,7 @@ def calc_trans(X, graph):
       out_list.append(dict(src=i, dst=j, count=count))
   trans2 = pd.DataFrame(out_list)  # includes indirect transitions
   trans2 = trans2.set_index(['src','dst'])['count'].unstack()
-  np.fill_diagonal(trans2.values, 0)
+  trans2 = trans2 * (1 - np.eye(len(trans2)))  # np.fill_diagonal(trans2.values, 0) と等価な処理
   return freq, trans, trans2
 
 def calc_discon_graph_sub(i_input, H, A):
@@ -211,6 +211,6 @@ def calc_depth_threshold(n, k, n_repeat=100, method='exact', alpha=0.05):
     graph = calc_basin_graph(h, W, X)
     D = calc_discon_graph(h, W, X, graph)
     D -= D.values.diagonal()
-    np.fill_diagonal(D.values, None)
+    D = D * (1 - np.eye(len(D)))  # np.fill_diagonal(D.values, 0) と等価な処理
     out_list.append(D.min().values)
   return pd.Series(np.concatenate(out_list)).quantile(1-alpha)
