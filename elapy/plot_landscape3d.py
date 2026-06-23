@@ -1,7 +1,8 @@
 import numpy as np
 import pandas as pd
 import networkx as nx
-from scipy.cluster.hierarchy import distance, linkage, leaves_list
+from scipy.spatial import distance
+from scipy.cluster.hierarchy import linkage, leaves_list
 import plotly.graph_objects as go
 
 def _calc_pos_graph(Z, z_sr):
@@ -74,7 +75,7 @@ def plot_landscape3d(D_in):
   min_non_diag = D.values[np.triu_indices_from(D,1)].min()
   shift = 0.5 * min_diag + 0.5 * min_non_diag
   D -= shift
-  np.fill_diagonal(D.values, 0)
+  D = D * (1 - np.eye(len(D)))
   Z = linkage(distance.squareform(D))
 
   # calculate vertex positions and graph
@@ -179,8 +180,14 @@ def plot_landscape3d(D_in):
 
   # show
   fig.write_html('tmp.html')
-  if 'TerminalIPythonApp' not in get_ipython().config:
-    fig.show()
+
+  try:
+    ipython = get_ipython()
+  except:
+    ipython = None
+  if ipython is not None:
+    if 'TerminalIPythonApp' not in get_ipython().config:
+        fig.show()
 
 if __name__ == '__main__':
   plot_landscape3d(D)

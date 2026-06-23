@@ -2,14 +2,15 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
-from scipy.cluster.hierarchy import distance, linkage, dendrogram
+from scipy.spatial import distance
+from scipy.cluster.hierarchy import linkage, dendrogram
 sns.set_context('talk', font_scale=0.8)
 
 def plot_discon_graph(D_in):
   D = D_in.copy()
   min_val = np.triu(D, 1).min()
   D -= min_val
-  np.fill_diagonal(D.values, 0)
+  D = D * (1 - np.eye(len(D)))
   Z = linkage(distance.squareform(D))
   dendro = dendrogram(Z, no_plot=True)
   D = D_in.iloc[dendro['leaves'], dendro['leaves']]

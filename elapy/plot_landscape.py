@@ -3,7 +3,8 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 import networkx as nx
-from scipy.cluster.hierarchy import distance, linkage, leaves_list
+from scipy.spatial import distance
+from scipy.cluster.hierarchy import linkage, leaves_list
 from matplotlib import ticker
 sns.set_context('talk', font_scale=0.8)
 
@@ -77,7 +78,7 @@ def plot_landscape(D_in):
   min_non_diag = D.values[np.triu_indices_from(D,1)].min()
   shift = 0.5 * min_diag + 0.5 * min_non_diag
   D -= shift
-  np.fill_diagonal(D.values, 0)
+  D = D * (1 - np.eye(len(D)))
   Z = linkage(distance.squareform(D))
 
   # calculate vertex positions and graph
